@@ -125,9 +125,14 @@ class TestAgreement(unittest.TestCase):
         def perfect(k, n):
             return [(0,) * k for _ in range(n)]
 
-        c = GhzCommittee(["lead", "val-1"], shot_source=perfect)
+        # A noiseless device removes SPAM flips, so a perfect source is
+        # deterministic: zero disagreement. (With the H2-1 profile, SPAM
+        # noise is random and can legitimately exceed 0.005 on a 256-bit
+        # round; threshold handling is covered by the tests above.)
+        perfect_device = DeviceProfile("perfect", spam_fidelity=1.0, readout_time_ms=0.0)
+        c = GhzCommittee(["lead", "val-1"], profile=perfect_device, shot_source=perfect)
         result = c.prepare()
-        self.assertLess(result.disagreement_rates["val-1"], 0.005)
+        self.assertEqual(result.disagreement_rates["val-1"], 0.0)
 
     def test_unentangled_follower_fails_loudly(self):
         """A follower with NO entanglement disagrees ~50% of the time —
